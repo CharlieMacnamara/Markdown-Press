@@ -1,3 +1,8 @@
+const path = require('path');
+const fs = require('fs');
+const child_process = require('child_process');
+const puppeteer = require('puppeteer');
+const { PDFDocument } = require('pdf-lib');
 const { parsePoster } = require('../../src/poster-parser');
 const { generatePosterHTML } = require('../../src/poster');
 const QRCode = require('qrcode');
@@ -208,4 +213,79 @@ describe('generatePosterHTML', () => {
     expect(html).not.toContain('poster-headline">A <B>');
     expect(html).not.toContain('ref=a&b"');
   }, 30000);
+});
+
+describe('poster PDF render', () => {
+  let browser;
+  let cssContent;
+  let cssAvailable = false;
+
+  beforeAll(async () => {
+    browser = await puppeteer.launch({
+      browser: 'firefox',
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+
+    try {
+      child_process.execSync('npm run build:css', { stdio: 'pipe' });
+      cssContent = await fs.promises.readFile(
+        path.join(__dirname, '..', '..', 'dist', 'output.css'),
+        'utf-8'
+      );
+      cssAvailable = true;
+    } catch {
+      cssContent = '/* no css built */';
+    }
+  }, 30000);
+
+  afterAll(async () => {
+    if (browser) await browser.close();
+  });
+
+  test('renders the fixture poster as exactly 1 A4 page', async () => {
+    const markdown = await fs.promises.readFile(
+      path.join(__dirname, '..', 'fixtures', 'basic-poster.md'),
+      'utf-8'
+    );
+    const poster = parsePoster(markdown);
+    const html = await generatePosterHTML(poster, cssContent);
+
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+
+    const tmpPdf = path.join(__dirname, '..', '..', 'poster-test-output.pdf');
+    try {
+      await page.pdf({
+        path: tmpPdf,
+        format: 'A4',
+        printBackground: true,
+        margin: { top: '0', right: '0', bottom: '0', left: '0' },
+        timeout: 30000,
+      });
+
+      const data = await fs.promises.readFile(tmpPdf);
+      const doc = await PDFDocument.load(data);
+      expect(doc.getPageCount()).toBe(1);
+
+      const pdfPage = doc.getPage(0);
+      expect(pdfPage.getWidth()).toBeGreaterThanOrEqual(595.28 - 1);
+      expect(pdfPage.getWidth()).toBeLessThanOrEqual(595.28 + 1);
+      expect(pdfPage.getHeight()).toBeGreaterThanOrEqual(841.89 - 1);
+      expect(pdfPage.getHeight()).toBeLessThanOrEqual(841.89 + 1);
+
+      if (cssAvailable) {
+        const [width, height] = await page.evaluate(() => {
+          const rect = document.querySelector('.poster').getBoundingClientRect();
+          return [rect.width, rect.height];
+        });
+        expect(width).toBeGreaterThanOrEqual(793.7 - 2);
+        expect(width).toBeLessThanOrEqual(793.7 + 2);
+        expect(height).toBeGreaterThanOrEqual(1122.5 - 2);
+        expect(height).toBeLessThanOrEqual(1122.5 + 2);
+      }
+    } finally {
+      await fs.promises.unlink(tmpPdf).catch(() => {});
+    }
+  }, 60000);
 });
