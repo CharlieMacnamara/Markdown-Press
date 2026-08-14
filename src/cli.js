@@ -8,6 +8,8 @@ const path = require('path');
 const http = require('http');
 const picocolors = require('picocolors');
 const { generateHTML } = require('./template');
+const { generatePosterHTML } = require('./poster');
+const { parsePoster } = require('./poster-parser');
 
 const pc = picocolors;
 
@@ -16,12 +18,19 @@ const ERROR_HELP = {
   CSS_BUILD_FAILED: { message: 'Failed to build CSS', suggestion: 'Run "npm install" and try again' },
   BROWSER_LAUNCH_FAILED: { message: 'Failed to launch browser', suggestion: 'Ensure Chrome is installed' },
   PDF_GENERATION_FAILED: { message: 'Failed to generate PDF', suggestion: 'Check disk space and permissions' },
+  POSTER_NOT_FOUND: { message: 'Could not find poster source', suggestion: 'Create poster.md or specify --input' },
 };
 
 function resolveInputPath(inputOption) {
   if (inputOption) return inputOption;
   if (fsSync.existsSync('input.md')) return 'input.md';
   return 'example.md';
+}
+
+function resolvePosterPath(inputOption) {
+  if (inputOption) return inputOption;
+  if (fsSync.existsSync('poster.md')) return 'poster.md';
+  return null;
 }
 
 const log = {
@@ -40,6 +49,79 @@ const log = {
 
 async function ensureDir(dir) {
   try { await fs.access(dir); } catch { await fs.mkdir(dir, { recursive: true }); }
+}
+
+async function buildPoster(options) {
+  log.info('\n🚀 Generating poster...\n');
+  await ensureDir('dist');
+
+  require('child_process').execSync('npm run build:css', { stdio: 'pipe' });
+
+  const posterSource = resolvePosterPath(options.input);
+  if (!posterSource) {
+    log.error('Could not find poster source', 'POSTER_NOT_FOUND');
+    process.exit(1);
+  }
+  log.info(`   Source: ${posterSource}`);
+
+  const [markdownContent, cssContent] = await Promise.all([
+    fs.readFile(posterSource, 'utf-8'),
+    fs.readFile(path.join(__dirname, '../dist/output.css'), 'utf-8'),
+  ]);
+
+  const poster = parsePoster(markdownContent);
+  const html = await generatePosterHTML(poster, cssContent);
+
+  if (options.htmlOnly) {
+    await fs.writeFile('poster.html', html);
+    log.success('Poster saved to poster.html');
+    return;
+  }
+
+  let server;
+
+  try {
+    const browser = await puppeteer.launch({
+      browser: 'firefox',
+      headless: true,
+    });
+
+    try {
+      server = http.createServer((req, res) => {
+        if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end(html);
+      });
+
+      await new Promise(resolve => server.listen(0, 'localhost', resolve));
+      const port = server.address().port;
+
+      const page = await browser.newPage();
+      await page.setViewport({ width: 1200, height: 1600 });
+      await page.goto(`http://localhost:${port}`, { waitUntil: 'networkidle0', timeout: 30000 });
+
+      await page.pdf({
+        path: 'poster.pdf',
+        format: 'A4',
+        printBackground: true,
+        margin: { top: '0', right: '0', bottom: '0', left: '0' },
+        timeout: 60000,
+      });
+
+      log.success('Poster saved to poster.pdf\n');
+    } finally {
+      await browser.close();
+    }
+  } catch (err) {
+    log.error(err.message);
+    process.exit(1);
+  } finally {
+    if (server) {
+      server.close(() => {
+        setTimeout(() => process.exit(0), 100);
+      });
+    }
+  }
 }
 
 const args = process.argv.slice(2);
@@ -62,9 +144,15 @@ program
   .option('--light', 'Light theme')
   .option('--html-only', 'HTML only, skip PDF')
   .option('--input <path>', 'Input markdown file (default: input.md, fallback example.md)')
+  .option('--poster', 'Build printable A4 shop-window poster (reads poster.md)')
   .action(async (options) => {
+    if (options.poster) {
+      await buildPoster(options);
+      return;
+    }
+
     const activeTheme = ['default', 'defaultDark', 'light'].find(k => options[k]);
-    if (!activeTheme) {
+    if (!options.poster && !activeTheme) {
       log.error('No theme specified');
       console.log(pc.yellow('\nUsage: markdowncv build --default'));
       process.exit(1);
