@@ -8,4 +8,5 @@ footer: Charlie Macnamara · charliemacnamara.uk
 body:
 - Clear words, no tech jargon
 - Easy for your customers to use
-- Built for local businesses like yours
+- Take card payments and online bookings
+- Easy to find on Google
