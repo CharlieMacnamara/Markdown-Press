@@ -494,7 +494,7 @@ p {
   color: #93c5fd;
 }
 
-body.poster-page { margin: 0; background: #ffffff; }
+body.poster-page { margin: 0; background: #ffffff; min-height: 0; }
 .poster { width: 210mm; height: 297mm; box-sizing: border-box; overflow: hidden; background: #ffffff; color: #111827; padding: 18mm; display: flex; flex-direction: column; font-family: var(--font-sans); }
 .poster-headline { font-family: var(--font-serif); font-size: 64px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; color: #111827; margin: 0 0 24px 0; }
 .poster-hook { font-size: 20px; line-height: 1.4; color: #374151; max-width: 60ch; margin: 0 0 28px 0; }
