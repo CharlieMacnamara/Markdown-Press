@@ -22,6 +22,8 @@ dist/
 # Generated PDFs
 *-resume.pdf
 *-resume.html
+poster.pdf
+poster.html
 
 # Temporary files
 temp-*.html
