@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Guide and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build:css
+      - run: npm test
+
+      - name: Render the guide fixture
+        run: >-
+          node src/cli.js build --guide
+          --input tests/fixtures/basic-guide.md
+          --output /tmp/basic-guide.pdf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide-fixture
+          path: /tmp/basic-guide.pdf
+          if-no-files-found: error

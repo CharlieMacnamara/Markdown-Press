@@ -32,5 +32,8 @@
     "concurrently": "^10.0.3",
     "jest": "^30.4.2",
     "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=24.9"
   }
 }
