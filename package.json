@@ -1,8 +1,9 @@
 {
-  "name": "markdown-cv-generator",
-  "version": "1.0.0",
-  "description": "Generate CV from Markdown",
+  "name": "markdown-press",
+  "version": "1.2.0",
+  "description": "Build print-ready PDFs from Markdown: CVs, guides, posters, cards and sheets",
   "bin": {
+    "markdown-press": "./src/cli.js",
     "markdowncv": "./src/cli.js"
   },
   "scripts": {
@@ -10,6 +11,7 @@
     "serve": "nodemon --watch src --watch example.md src/index.js",
     "watch:css": "tailwindcss -i ./src/styles/input.css -o ./dist/output.css --watch",
     "build:css": "tailwindcss -i ./src/styles/input.css -o ./dist/output.css",
+    "build:guide": "node src/cli.js build --guide",
     "test": "node --experimental-vm-modules node_modules/.bin/jest --testPathPatterns=tests/integration/ --forceExit",
     "postinstall": "chmod +x src/cli.js"
   },
@@ -19,15 +21,16 @@
     "commander": "^15.0.0",
     "express": "^5.2.1",
     "markdown-it": "^14.3.0",
+    "pdf-lib": "^1.17.1",
     "picocolors": "^1.1.1",
     "puppeteer": "^25.3.0",
+    "puppeteer-core": "^25.3.0",
     "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.2"
   },
   "devDependencies": {
     "concurrently": "^10.0.3",
     "jest": "^30.4.2",
-    "nodemon": "^3.1.14",
-    "pdf-lib": "^1.17.1"
+    "nodemon": "^3.1.14"
   }
 }

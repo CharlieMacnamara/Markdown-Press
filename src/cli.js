@@ -20,6 +20,9 @@ const { parseSign } = require('./sign-parser');
 const { generateSignHTML } = require('./sign');
 const { parseStrips } = require('./strip-parser');
 const { generateStripsHTML, resolveStripSeed } = require('./strip');
+const { parseGuide } = require('./guide-parser');
+const { generateGuideHTML, stampGuidePdf } = require('./guide');
+const { launchGuideBrowser } = require('./browser');
 
 const pc = picocolors;
 
@@ -37,6 +40,9 @@ const ERROR_HELP = {
   SIGN_JUICES_20_NOT_FOUND: { message: 'Could not find 20mg juices poster source', suggestion: 'Create sign-juices-20mg.md or specify --input' },
   PODS_NOT_FOUND: { message: 'Could not find pod poster source', suggestion: 'Create sign-pods.md or specify --input' },
   STRIPS_NOT_FOUND: { message: 'Could not find data strip source', suggestion: 'Create data-strips.md or specify --input' },
+  GUIDE_NOT_FOUND: { message: 'Could not find guide source', suggestion: 'Create guide.md or specify --input' },
+  GUIDE_EMPTY: { message: 'The guide has no parts', suggestion: 'Add a "## Part" heading and rebuild' },
+  GUIDE_RENDER_FAILED: { message: 'Failed to render the guide', suggestion: 'Check the missing asset path in the error above' },
 };
 
 function resolveInputPath(inputOption) {
@@ -96,6 +102,12 @@ function resolvePodsPath(inputOption) {
 function resolveStripsPath(inputOption) {
   if (inputOption) return inputOption;
   if (fsSync.existsSync('data-strips.md')) return 'data-strips.md';
+  return null;
+}
+
+function resolveGuidePath(inputOption) {
+  if (inputOption) return fsSync.existsSync(inputOption) ? inputOption : null;
+  if (fsSync.existsSync('guide.md')) return 'guide.md';
   return null;
 }
 
@@ -649,6 +661,131 @@ async function buildStrips(options) {
   }
 }
 
+async function buildGuide(options) {
+  log.info('\n🚀 Generating guide...\n');
+
+  // A guide is often rendered from the product repo, not from Markdown Press
+  // itself. Build the stylesheet in the package root so `--input` can point
+  // anywhere and the command still works from any working directory.
+  const packageRoot = path.join(__dirname, '..');
+  await ensureDir(path.join(packageRoot, 'dist'));
+  require('child_process').execSync('npm run build:css', { cwd: packageRoot, stdio: 'pipe' });
+
+  const guideSource = resolveGuidePath(options.input);
+  if (!guideSource) {
+    log.error('Could not find guide source', 'GUIDE_NOT_FOUND');
+    process.exitCode = 1;
+    return;
+  }
+
+  const absoluteSource = path.resolve(guideSource);
+  const baseDir = options.assets ? path.resolve(options.assets) : path.dirname(absoluteSource);
+  log.info(`   Source: ${absoluteSource}`);
+  log.info(`   Assets: ${baseDir}`);
+
+  let guide;
+  let html;
+
+  try {
+    const [markdownContent, cssContent] = await Promise.all([
+      fs.readFile(absoluteSource, 'utf-8'),
+      fs.readFile(path.join(__dirname, '../dist/output.css'), 'utf-8'),
+    ]);
+
+    guide = parseGuide(markdownContent);
+    if (!guide.parts.length) {
+      log.error('The guide has no parts', 'GUIDE_EMPTY');
+      process.exitCode = 1;
+      return;
+    }
+
+    html = generateGuideHTML(guide, cssContent, { baseDir });
+  } catch (err) {
+    log.error(err.message, 'GUIDE_RENDER_FAILED');
+    process.exitCode = 1;
+    return;
+  }
+
+  const outputPath = options.output
+    ? path.resolve(options.output)
+    : path.join(path.dirname(absoluteSource), 'guide.pdf');
+  const htmlPath = outputPath.replace(/\.pdf$/i, '.html');
+
+  await ensureDir(path.dirname(outputPath));
+
+  if (options.htmlOnly) {
+    await fs.writeFile(htmlPath, html);
+    log.success(`Guide saved to ${htmlPath}`);
+    return;
+  }
+
+  let server;
+  let browser;
+
+  try {
+    try {
+      browser = await launchGuideBrowser({ chrome: options.chrome });
+    } catch (err) {
+      log.error(err.message, 'BROWSER_LAUNCH_FAILED');
+      process.exitCode = 1;
+      return;
+    }
+
+    server = http.createServer((req, res) => {
+      if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+    });
+
+    await new Promise((resolve) => server.listen(0, 'localhost', resolve));
+    const port = server.address().port;
+
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1200, height: 1600 });
+    await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.evaluate(() => document.fonts.ready);
+
+    let pdfBytes;
+    try {
+      pdfBytes = await page.pdf({
+        format: 'A4',
+        printBackground: true,
+        preferCSSPageSize: true,
+        margin: { top: '0', right: '0', bottom: '0', left: '0' },
+        timeout: 120000,
+      });
+    } catch (err) {
+      log.error(err.message, 'PDF_GENERATION_FAILED');
+      process.exitCode = 1;
+      return;
+    }
+
+    if (!Buffer.isBuffer(pdfBytes)) pdfBytes = Buffer.from(pdfBytes);
+
+    // Metadata is always written; --no-page-numbers only skips the footer and
+    // page label, never the document properties.
+    pdfBytes = await stampGuidePdf(pdfBytes, {
+      title: guide.title,
+      author: guide.author,
+      subject: guide.description,
+      footer: guide.footer || guide.title,
+      pageNumbers: options.pageNumbers !== false,
+    });
+
+    await fs.writeFile(outputPath, pdfBytes);
+
+    const sectionCount = guide.parts.reduce((total, part) => total + part.sections.length, 0);
+    log.success(`Guide saved to ${outputPath}`);
+    log.info(`   ${guide.parts.length} part(s), ${sectionCount} section(s)\n`);
+  } catch (err) {
+    log.error(err.message, 'GUIDE_RENDER_FAILED');
+    process.exitCode = 1;
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    if (server) await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '-build') args[i] = 'build';
@@ -656,19 +793,24 @@ for (let i = 0; i < args.length; i++) {
 process.argv = [...process.argv.slice(0, 2), ...args];
 
 program
-  .name('markdowncv')
-  .description('Build and serve markdown CV')
-  .version('1.0.0');
+  .name('markdown-press')
+  .description('Build and serve print-ready documents from Markdown')
+  .version('1.1.0');
 
 program
   .command('build')
   .alias('-build')
-  .description('Build CV as PDF')
+  .description('Build a CV, guide, poster, card or sheet as PDF')
   .option('--default', 'Default light theme')
   .option('--default-dark', 'Dark theme')
   .option('--light', 'Light theme')
   .option('--html-only', 'HTML only, skip PDF')
-  .option('--input <path>', 'Input markdown file (default: input.md, fallback example.md)')
+  .option('--input <path>', 'Input markdown file (format-specific default)')
+  .option('--guide', 'Build a multi-page user guide (reads guide.md)')
+  .option('--output <path>', 'Output PDF path for --guide')
+  .option('--assets <dir>', 'Base directory for guide images and fonts (default: the guide file directory)')
+  .option('--chrome <path>', 'Chrome/Chromium executable for --guide (default: Firefox)')
+  .option('--no-page-numbers', 'Skip the stamped guide footer and page numbers')
   .option('--poster', 'Build printable A4 shop-window poster (reads poster.md)')
   .option('--card', 'Build printable double-sided UK business card (reads card.md)')
   .option('--card-trim', 'Build the card at exact trim size (85 × 55 mm), no bleed or crop marks')
@@ -683,6 +825,11 @@ program
   .option('--seed <seed>', 'Seed the random deal mix for --strips (number or short word)')
   .option('--sign', 'Alias for --juices-10 (10mg juices clearance poster)')
   .action(async (options) => {
+    if (options.guide) {
+      await buildGuide(options);
+      return;
+    }
+
     if (options.strips) {
       await buildStrips(options);
       return;
@@ -731,7 +878,7 @@ program
     const activeTheme = ['default', 'defaultDark', 'light'].find(k => options[k]);
     if (!options.poster && !activeTheme) {
       log.error('No theme specified');
-      console.log(pc.yellow('\nUsage: markdowncv build --default'));
+      console.log(pc.yellow('\nUsage: markdown-press build --default'));
       process.exit(1);
     }
 

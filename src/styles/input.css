@@ -1044,3 +1044,712 @@ body.strips-page { margin: 0; background: #ffffff; min-height: 0; }
     margin: 0;
   }
 }
+
+/* ── User guide ───────────────────────────────────────────────────────────
+   A multi-page A4 document with a cover, description page, contents and a
+   divider before each part. Sections start on a new page by default; the
+   `section-break: flow` metadata switches to continuous flow. */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+/* Full-bleed pages (cover, About, Contents, part dividers) keep a zero margin.
+   Flowing section pages reserve a footer band so stamped page numbers never
+   sit on top of body copy. */
+@page guide-full {
+  size: A4;
+  margin: 0;
+}
+
+@page guide-flow {
+  size: A4;
+  margin: 0 0 18mm 0;
+}
+
+.guide-cover,
+.guide-about,
+.guide-contents,
+.guide-part {
+  page: guide-full;
+}
+
+.guide-content {
+  page: guide-flow;
+}
+
+body.guide-page {
+  margin: 0;
+  padding: 0;
+  background: #e9e4dc;
+  color: var(--guide-ink);
+  font-family: var(--guide-font-body);
+  font-size: 10.5pt;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.guide-page *,
+.guide-page *::before,
+.guide-page *::after {
+  box-sizing: border-box;
+}
+
+.guide-page h1,
+.guide-page h2,
+.guide-page h3,
+.guide-page h4 {
+  font-family: var(--guide-font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--guide-ink);
+}
+
+.guide-page p {
+  margin: 0 0 3.2mm;
+}
+
+.guide-page ul,
+.guide-page ol {
+  margin: 0 0 4mm;
+  padding-left: 5.5mm;
+}
+
+.guide-page li {
+  margin: 0 0 1.6mm;
+}
+
+.guide-page a {
+  color: var(--guide-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.guide-page code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  color: var(--guide-brand);
+  background: #eef3f9;
+  border: 0.25mm solid #d5e0ee;
+  border-radius: 1mm;
+  padding: 0.05em 0.4em;
+  white-space: nowrap;
+}
+
+.guide-page pre {
+  margin: 0 0 4mm;
+  padding: 3mm 4mm;
+  overflow: hidden;
+  background: #f4f1ea;
+  border: 0.25mm solid #e2dcd2;
+  border-radius: 2mm;
+  font-size: 8.5pt;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.guide-page pre code {
+  padding: 0;
+  color: var(--guide-ink);
+  background: transparent;
+  border: 0;
+  white-space: inherit;
+}
+
+.guide-page table {
+  width: 100%;
+  margin: 0 0 5mm;
+  border-collapse: collapse;
+  font-size: 8.8pt;
+  line-height: 1.4;
+  break-inside: avoid;
+}
+
+.guide-page th,
+.guide-page td {
+  padding: 2.2mm 2.6mm;
+  text-align: left;
+  vertical-align: top;
+  border: 0.25mm solid #ddd6ca;
+}
+
+.guide-page th {
+  color: var(--guide-brand-ink, var(--guide-ink));
+  background: #f2eee6;
+  font-weight: 700;
+}
+
+.guide-page tr:nth-child(even) td {
+  background: #fbf9f5;
+}
+
+/* Full-page sections stop 1mm short of 297mm so a following page break never
+   produces a blank page. */
+.guide-cover,
+.guide-about,
+.guide-contents,
+.guide-part {
+  width: 210mm;
+  margin: 0 auto;
+  break-after: page;
+  page-break-after: always;
+}
+
+.guide-cover {
+  height: 296mm;
+  padding: 22mm;
+  display: flex;
+  flex-direction: column;
+  color: #ffffff;
+  background: var(--guide-brand);
+  overflow: hidden;
+}
+
+.guide-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 6mm;
+  border-bottom: 0.4mm solid rgb(255 255 255 / 0.22);
+}
+
+.guide-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.4mm;
+  font-family: var(--guide-font-display);
+  font-size: 14pt;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.guide-wordmark-dot {
+  width: 2.6mm;
+  height: 2.6mm;
+  border-radius: 50%;
+  background: var(--guide-accent);
+}
+
+.guide-cover-logo {
+  max-width: 54mm;
+  max-height: 14mm;
+  object-fit: contain;
+}
+
+.guide-cover-kicker {
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.guide-cover-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 150mm;
+  padding: 22mm 0;
+}
+
+/* The global `.guide-page h1` colour rule is more specific than a bare class,
+   so the cover title repeats the selector to stay white. */
+.guide-page .guide-cover-title {
+  margin: 0 0 6mm;
+  font-size: 36pt;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.guide-page .guide-cover-subtitle {
+  margin: 0 0 7mm;
+  font-size: 15pt;
+  line-height: 1.3;
+  color: rgb(255 255 255 / 0.86);
+}
+
+.guide-page .guide-cover-description {
+  margin: 0;
+  max-width: 132mm;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.guide-cover-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-top: 5mm;
+  border-top: 0.4mm solid rgb(255 255 255 / 0.22);
+}
+
+.guide-cover-meta,
+.guide-cover-footer {
+  margin: 0;
+  font-size: 8pt;
+  letter-spacing: 0.04em;
+  color: rgb(255 255 255 / 0.66);
+}
+
+.guide-about,
+.guide-contents,
+.guide-part {
+  min-height: 296mm;
+  padding: 22mm;
+  background: var(--guide-canvas);
+}
+
+.guide-kicker,
+.guide-part-kicker {
+  margin: 0 0 3mm;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--guide-accent);
+}
+
+.guide-about-title,
+.guide-contents-title {
+  margin: 0 0 8mm;
+  font-size: 30pt;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.guide-about-body {
+  max-width: 156mm;
+  font-size: 10.5pt;
+}
+
+.guide-about-section {
+  margin: 0 0 6mm;
+}
+
+.guide-about-section h3 {
+  margin: 0 0 2mm;
+  font-size: 13pt;
+  color: var(--guide-brand);
+}
+
+.guide-legend {
+  margin-top: 8mm;
+  padding: 5mm 6mm;
+  background: #ffffff;
+  border: 0.3mm solid #e2dcd2;
+  border-radius: 2.5mm;
+  break-inside: avoid;
+}
+
+.guide-legend-title {
+  margin: 0 0 3mm;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #756e66;
+}
+
+.guide-legend-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5mm 8mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 9pt;
+  color: #5e5852;
+}
+
+.guide-legend-list li {
+  display: flex;
+  align-items: center;
+  gap: 2.8mm;
+  margin: 0;
+}
+
+.guide-legend-button,
+.guide-legend-chip,
+.guide-legend-callout,
+.guide-legend-figure {
+  flex: 0 0 auto;
+  font-size: 7.5pt;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 1mm 2.2mm;
+  border-radius: 1.2mm;
+  white-space: nowrap;
+}
+
+.guide-legend-button {
+  color: #ffffff;
+  background: var(--guide-brand);
+}
+
+.guide-legend-chip {
+  color: #8a5306;
+  background: #fbf4dd;
+  border: 0.25mm solid #e8d49a;
+}
+
+.guide-legend-callout {
+  color: var(--guide-brand);
+  background: #e6edf7;
+  border-left: 1mm solid var(--guide-brand);
+}
+
+.guide-legend-figure {
+  color: #756e66;
+  background: #f2eee6;
+  border: 0.25mm solid #e2dcd2;
+}
+
+.guide-toc {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.guide-toc-about,
+.guide-toc-part {
+  display: grid;
+  grid-template-columns: 12mm 1fr;
+  gap: 0 4mm;
+  padding: 2.2mm 0;
+  border-top: 0.25mm solid #ddd6ca;
+}
+
+.guide-toc-about {
+  color: #756e66;
+}
+
+.guide-toc-number {
+  font-family: var(--guide-font-display);
+  font-size: 12pt;
+  font-weight: 600;
+  color: var(--guide-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-toc-title {
+  font-size: 12pt;
+  font-weight: 600;
+  color: var(--guide-ink);
+}
+
+.guide-toc-sections {
+  grid-column: 2;
+  margin: 1.5mm 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1mm 6mm;
+  font-size: 9pt;
+  color: #5e5852;
+}
+
+.guide-toc-sections li {
+  display: flex;
+  gap: 2mm;
+  margin: 0;
+}
+
+.guide-toc-sections .guide-toc-number {
+  font-family: var(--guide-font-body);
+  font-size: 8pt;
+  font-weight: 700;
+  color: #9a8f80;
+}
+
+.guide-part {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.guide-part-kicker {
+  font-size: 10pt;
+  color: var(--guide-brand);
+}
+
+.guide-part-title {
+  margin: 0 0 6mm;
+  max-width: 150mm;
+  font-size: 40pt;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--guide-ink);
+}
+
+.guide-part-description {
+  margin: 0 0 10mm;
+  max-width: 132mm;
+  font-size: 12pt;
+  line-height: 1.45;
+  color: #5e5852;
+}
+
+.guide-part-sections {
+  margin: 0;
+  padding: 6mm 0 0;
+  list-style: none;
+  border-top: 0.4mm solid #c9c0b4;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5mm 8mm;
+  font-size: 10pt;
+}
+
+.guide-part-sections li {
+  display: flex;
+  gap: 3mm;
+  margin: 0;
+  color: #3f3b37;
+}
+
+.guide-part-section-number {
+  font-weight: 700;
+  color: var(--guide-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.guide-content {
+  width: 210mm;
+  /* The flow page reserves 18mm for the stamped footer; 279mm fills the rest. */
+  min-height: 279mm;
+  margin: 0 auto;
+  padding: 20mm 22mm 26mm;
+  background: #ffffff;
+  break-inside: auto;
+}
+
+/* The stylesheet resets `ul` to a bare list for the CV. The guide restores
+   real markers for authored steps and bullets. */
+.guide-page .guide-section-body ol,
+.guide-page .guide-about-body ol,
+.guide-page .guide-callout-body ol {
+  list-style: decimal;
+  padding-left: 6mm;
+}
+
+.guide-page .guide-section-body ul,
+.guide-page .guide-about-body ul,
+.guide-page .guide-callout-body ul {
+  list-style: disc;
+  padding-left: 6mm;
+}
+
+.guide-page .guide-section-body li,
+.guide-page .guide-about-body li,
+.guide-page .guide-callout-body li {
+  display: list-item;
+  padding-left: 0.5mm;
+}
+
+.guide-page:not(.guide-sections--flow) .guide-content + .guide-content {
+  break-before: page;
+  page-break-before: always;
+}
+
+/* Flow mode is for guides where a new page per short section would waste
+   paper; the cover, About, Contents and part dividers still break. */
+.guide-page.guide-sections--flow .guide-content {
+  min-height: 0;
+  padding: 10mm 22mm 12mm;
+}
+
+.guide-page.guide-sections--flow .guide-content + .guide-content {
+  padding-top: 12mm;
+  border-top: 0.3mm solid #e2dcd2;
+}
+
+.guide-section-header {
+  margin: 0 0 7mm;
+  padding: 0 0 4mm;
+  border-bottom: 0.4mm solid #e2dcd2;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.guide-section-kicker {
+  margin: 0 0 2mm;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--guide-accent);
+}
+
+.guide-section-title {
+  margin: 0;
+  font-size: 27pt;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--guide-ink);
+}
+
+.guide-section-body {
+  max-width: 166mm;
+}
+
+.guide-section-body h3 {
+  margin: 8mm 0 3mm;
+  font-size: 15pt;
+  color: var(--guide-brand);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.guide-section-body h4 {
+  position: relative;
+  margin: 8mm 0 3mm;
+  padding-left: 4.5mm;
+  font-size: 12.5pt;
+  color: var(--guide-brand-ink, var(--guide-ink));
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.guide-section-body h4::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 2mm;
+  height: 2mm;
+  border-radius: 50%;
+  background: var(--guide-accent);
+}
+
+.guide-section-body h5,
+.guide-section-body h6 {
+  margin: 6mm 0 2mm;
+  font-size: 11pt;
+  font-weight: 700;
+  color: #3f3b37;
+}
+
+.guide-figure {
+  margin: 5mm 0 6mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.guide-figure img {
+  display: block;
+  width: 100%;
+  max-height: 120mm;
+  object-fit: contain;
+  object-position: top center;
+  background: #f6f2eb;
+  border: 0.3mm solid #d9d1c5;
+  border-radius: 2mm;
+}
+
+.guide-figure figcaption {
+  margin-top: 2mm;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  color: #756e66;
+}
+
+.guide-figure-label {
+  font-weight: 700;
+  color: var(--guide-brand);
+}
+
+.guide-callout {
+  margin: 5mm 0;
+  padding: 4mm 5mm;
+  background: #f4f1ea;
+  border-left: 1.2mm solid #c9c0b4;
+  border-radius: 0 2mm 2mm 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.guide-callout-label {
+  margin: 0 0 1.5mm;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #756e66;
+}
+
+.guide-callout-body p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-callout--tip {
+  background: #eef5f1;
+  border-left-color: #2d5a3c;
+}
+
+.guide-callout--tip .guide-callout-label {
+  color: #2d5a3c;
+}
+
+.guide-callout--note {
+  background: #eef3f9;
+  border-left-color: var(--guide-brand);
+}
+
+.guide-callout--note .guide-callout-label {
+  color: var(--guide-brand);
+}
+
+.guide-callout--warning,
+.guide-callout--caution {
+  background: #fdf3e6;
+  border-left-color: #8a5306;
+}
+
+.guide-callout--warning .guide-callout-label,
+.guide-callout--caution .guide-callout-label {
+  color: #8a5306;
+}
+
+.guide-callout--important {
+  background: #fbecec;
+  border-left-color: #b91c1c;
+}
+
+.guide-callout--important .guide-callout-label {
+  color: #b91c1c;
+}
+
+.guide-pagebreak {
+  height: 0;
+  break-after: page;
+  page-break-after: always;
+}
+
+@media print {
+  body.guide-page {
+    background: #ffffff;
+  }
+
+  .guide-cover,
+  .guide-about,
+  .guide-contents,
+  .guide-part,
+  .guide-content {
+    margin: 0;
+    box-shadow: none;
+  }
+}

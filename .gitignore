@@ -22,6 +22,8 @@ dist/
 # Generated PDFs
 *-resume.pdf
 *-resume.html
+guide.pdf
+guide.html
 poster.pdf
 poster.html
 business-card.pdf

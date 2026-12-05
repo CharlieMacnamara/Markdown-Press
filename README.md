@@ -1,12 +1,14 @@
-# Markdown CV Generator
+# Markdown Press
 
-Write your CV in Markdown, run one command, get a polished PDF. Uses Puppeteer with Firefox for pixel-perfect A4 output with adaptive layout.
+Write in Markdown, run one command, get a polished print-ready PDF. Markdown Press started as a CV generator and now builds user guides, posters, business cards, worksheets, cheat sheets and shelf-edge strips from the same plain-text source.
+
+Uses Puppeteer with Firefox for pixel-perfect A4 output, Tailwind CSS for layout and `pdf-lib` for page numbering and PDF metadata.
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/CharlieMacnamara/Markdown-CV-Generator.git
-cd Markdown-CV-Generator
+git clone https://github.com/CharlieMacnamara/Markdown-Press.git
+cd Markdown-Press
 npm install
 PUPPETEER_BROWSER=firefox npx puppeteer browsers install firefox
 npm run build:css
@@ -16,16 +18,98 @@ cp input.example.md input.md   # Create your personal CV
 
 Requires Node 22. The browser is downloaded once into `~/.cache/puppeteer`.
 
-## Usage
+The binary is `markdown-press`. The old `markdowncv` name still works as a compatibility alias, and `run-markdowncv.sh` delegates to `run-markdown-press.sh`.
+
+## Formats
+
+| Format | Command | Output |
+|--------|---------|--------|
+| User guide | `markdown-press build --guide` | Multi-page A4 PDF with cover, contents, part dividers and figures |
+| CV | `markdown-press build --default` | One-page A4 CV |
+| Poster | `markdown-press build --poster` | One-page A4 shop-window poster |
+| Business card | `markdown-press build --card` | Double-sided 85 × 55 mm card |
+| Worksheet | `markdown-press build --worksheet` | One-page A4 shift sheet |
+| Cheat sheet | `markdown-press build --cheatsheet` | One-page A4 till reference |
+| Clearance signs | `markdown-press build --juices-5` | A4 landscape sign |
+| Data strips | `markdown-press build --strips` | Six 285 × 30 mm shelf strips |
+
+## User guide export
+
+Turn a Markdown file into a multi-page A4 guide with a cover, description page, contents, a divider before each part, and section pages with figures and callouts.
+
+```bash
+markdown-press build --guide --input guide.md --output secure-clean-user-guide.pdf
+markdown-press build --guide --input guide.md --output guide.pdf --html-only
+```
+
+### The guide file
+
+```markdown
+# Secure Clean — Owner & Customer Guide
+
+subtitle: Requesting a clean, using the portal and running the job book
+description: A practical guide to every screen and common operation.
+version: 1.0
+date: 5 December 2026
+wordmark: Secure Clean
+brand: #1d4e89
+accent: #b8960c
+font-display: assets/fonts/zodiak-latin.woff2
+font-body: assets/fonts/geist-sans-latin.woff2
+
+## About this guide
+type: about
+
+### Who this guide is for
+...
+
+## Part 1 — Public site and booking
+part-description: What a customer sees before they book.
+
+### Requesting a clean
+1. Choose a service.
+2. Choose a visit plan.
+
+![The booking drawer, step 1](screenshots/booking-step-1.jpg)
+
+> **Tip:** A request is not a confirmed booking.
+```
+
+| Markdown | What it means |
+|----------|---------------|
+| `# Title` | Cover title and PDF title |
+| `subtitle:` | Cover subtitle |
+| `description:` | Cover and About description |
+| `version:` / `date:` | Cover metadata |
+| `wordmark:` / `logo:` | Text wordmark, or an image path to a logo |
+| `brand:` / `accent:` / `canvas:` / `ink:` | Theme colours |
+| `font-display:` / `font-body:` | Optional `.woff2` files embedded in the PDF |
+| `## Part` | A full-page part divider |
+| `type: about` | Render the part as the description page instead of a divider |
+| `part-description:` | One-line purpose on the part divider |
+| `### Section` | A section; starts a new page by default |
+| `#### Operation` | A sub-heading inside a section |
+| `![Caption](path)` | A figure; the alt text becomes the numbered caption |
+| `> **Tip:** ...` | A callout (Tip, Note, Warning or Important) |
+| `<!-- pagebreak -->` | Force a page break inside a section |
+| `section-break: flow` | Let sections share pages instead of starting each on a new page |
+
+Local images and fonts resolve from the guide file's directory and are embedded as data URIs, so the HTML and PDF are self-contained. Missing assets fail the build rather than producing a broken page. Use the `![caption](path)` figure syntax: raw HTML `<img>` tags are passed through and are not embedded, and a remote image URL stays remote.
+
+Page numbers and a footer are stamped after rendering with `pdf-lib`. Pass `--no-page-numbers` to skip them.
+
+The guide uses a local Chrome/Chromium when one is available (including a Playwright browser already cached on the machine), otherwise Puppeteer's Firefox. Pass `--chrome <path>` or set `GUIDE_CHROME_PATH` to choose a specific binary. No browser is downloaded implicitly.
+
+## CV export
 
 Copy `input.example.md` to `input.md` and edit with your CV content. The CLI reads `input.md` by default, falling back to `example.md`.
 
 ```bash
-markdowncv build --default                 # Light theme
-markdowncv build --default-dark            # Dark theme
-markdowncv build --light                   # Soft light theme
-markdowncv build --default --html-only     # HTML only, no PDF
-markdowncv build --default --input my-cv.md  # Custom input file
+markdown-press build --default                 # Light theme
+markdown-press build --default-dark            # Dark theme
+markdown-press build --light                   # Soft light theme
+markdown-press build --default --html-only     # HTML only, no PDF
+markdown-press build --default --input my-cv.md  # Custom input file
 ```
 
 The output saves as `[role]-[name]-resume.pdf` (or `[name]-resume.pdf`).
@@ -43,9 +127,9 @@ npm test             # Run integration tests
 Turn `poster.md` into a print-ready A4 shop-window poster. The poster is one clean page, readable from a few metres, with a scannable QR code pointing at your contact page.
 
 ```bash
-markdowncv build --poster                  # Generate poster.pdf
-markdowncv build --poster --html-only      # Fast preview: poster.html only, no PDF
-markdowncv build --poster --input my-poster.md  # Use a different source file
+markdown-press build --poster                  # Generate poster.pdf
+markdown-press build --poster --html-only      # Fast preview: poster.html only, no PDF
+markdown-press build --poster --input my-poster.md  # Use a different source file
 ```
 
 ### The poster file
@@ -67,8 +151,8 @@ Each field takes a single line — keep it to one sentence. If you leave a line 
 ### How to iterate
 
 1. Edit `poster.md` with your latest wording.
-2. Run `markdowncv build --poster --html-only` for a fast preview — open `poster.html` in your browser and scan the QR code with your phone to check it works.
-3. When you're happy, run `markdowncv build --poster`.
+2. Run `markdown-press build --poster --html-only` for a fast preview — open `poster.html` in your browser and scan the QR code with your phone to check it works.
+3. When you're happy, run `markdown-press build --poster`.
 4. Print `poster.pdf` at Actual Size / 100% on 100–160 gsm paper.
 
 The design keeps all text at least 18mm inside the edge, so home-printer margins won't clip it. The poster fonts (Google Fonts) are loaded from the web at render time, so the printed page matches what you see in the preview.
@@ -79,8 +163,8 @@ Turn `card.md` into a print-ready, double-sided business card. The finished card
 
 | Export | Command | Page size | Use it for |
 |--------|---------|-----------|------------|
-| Bleed (default) | `markdowncv build --card` | **91 × 61 mm** = 85 × 55 mm trim + a 3 mm bleed, with corner crop marks | A proper print shop — the colour reaches the edge with no white slivers after trimming |
-| Exact trim | `markdowncv build --card-trim` | **85 × 55 mm**, no bleed, no crop marks | Shops that only accept the finished size, or desktop printing |
+| Bleed (default) | `markdown-press build --card` | **91 × 61 mm** = 85 × 55 mm trim + a 3 mm bleed, with corner crop marks | A proper print shop — the colour reaches the edge with no white slivers after trimming |
+| Exact trim | `markdown-press build --card-trim` | **85 × 55 mm**, no bleed, no crop marks | Shops that only accept the finished size, or desktop printing |
 
 Either way it is the same design at the same finished size; the content sits in a 75 × 45 mm box in both, so only the padding and the paper change.
 
@@ -98,11 +182,11 @@ The front's imagery comes from **`card-images/`** — up to **three transparent 
 If you add your own styling, stick to solid colours, borders, images and SVG; verify by opening the built PDF, not just the HTML preview.
 
 ```bash
-markdowncv build --card                     # Bleed PDF: business-card.pdf (91 × 61 mm)
-markdowncv build --card-trim                # Exact-trim PDF: business-card-trim.pdf (85 × 55 mm)
-markdowncv build --card-uv                  # Spot-UV mask: business-card-uv.pdf (black on white)
-markdowncv build --card --html-only         # Fast preview: business-card.html only
-markdowncv build --card --input my-card.md  # Use a different source file
+markdown-press build --card                     # Bleed PDF: business-card.pdf (91 × 61 mm)
+markdown-press build --card-trim                # Exact-trim PDF: business-card-trim.pdf (85 × 55 mm)
+markdown-press build --card-uv                  # Spot-UV mask: business-card-uv.pdf (black on white)
+markdown-press build --card --html-only         # Fast preview: business-card.html only
+markdown-press build --card --input my-card.md  # Use a different source file
 ```
 
 ### Standard size notes
@@ -124,7 +208,7 @@ Recommended spec for a high-end result (any good print shop can do this):
 | **3.5 mm rounded corners** | Softens the edges; a small signal of care |
 | **Painted edges** (optional) | A navy or gold edge stripe; the card stands out when stacked |
 
-Generate the **spot-UV mask** with `markdowncv build --card-uv`. It is a black-on-white PDF at the same 91 × 61 mm bleed as the artwork, so it registers 1:1 — give the print shop both `business-card.pdf` and `business-card-uv.pdf`. Black = UV, white = no UV. (This is a standard "spot UV mask" / "UV plate"; if your printer wants the mask as a spot colour in the artwork instead, they can convert it.)
+Generate the **spot-UV mask** with `markdown-press build --card-uv`. It is a black-on-white PDF at the same 91 × 61 mm bleed as the artwork, so it registers 1:1 — give the print shop both `business-card.pdf` and `business-card-uv.pdf`. Black = UV, white = no UV. (This is a standard "spot UV mask" / "UV plate"; if your printer wants the mask as a spot colour in the artwork instead, they can convert it.)
 
 ### The card file
 
@@ -148,8 +232,8 @@ Each field takes a single line. If you leave a line out, that part of the card s
 ### How to iterate
 
 1. Edit `card.md` with your latest wording.
-2. Run `markdowncv build --card --html-only` for a fast preview — open `business-card.html` in your browser and scan the QR code with your phone to check it works.
-3. When you're happy, run `markdowncv build --card` (bleed) — or `--card-trim` if your shop wants the exact size.
+2. Run `markdown-press build --card --html-only` for a fast preview — open `business-card.html` in your browser and scan the QR code with your phone to check it works.
+3. When you're happy, run `markdown-press build --card` (bleed) — or `--card-trim` if your shop wants the exact size.
 4. Take the PDF to the print shop. Give them **`business-card.pdf`** if they trim from a larger sheet, or **`business-card-trim.pdf`** if they want the exact 85 × 55 mm. Print **double-sided (duplex), landscape, Actual Size / 100%, matte**, and for the bleed file ask them to **trim to 85 × 55 mm** at the crop marks. No copy sits closer than 5 mm to the trim edge, so nothing can be cut off.
 
 `card.md` is committed (it is your public business details, not personal data).
@@ -159,9 +243,9 @@ Each field takes a single line. If you leave a line out, that part of the card s
 Turn `work-itinerary.md` into a print-ready single-page A4 shift sheet for hanging on a wall at work.
 
 ```bash
-markdowncv build --worksheet                      # Generate worksheet.pdf
-markdowncv build --worksheet --html-only          # Preview: worksheet.html only
-markdowncv build --worksheet --input my-sheet.md  # Use a different source file
+markdown-press build --worksheet                      # Generate worksheet.pdf
+markdown-press build --worksheet --html-only          # Preview: worksheet.html only
+markdown-press build --worksheet --input my-sheet.md  # Use a different source file
 ```
 
 ### The worksheet file
@@ -186,9 +270,9 @@ The sheet prints on one A4 portrait page and the boxes suit laminating for a dry
 Turn `register-cheat-sheet.md` into a print-ready single-page A4 till-reference sheet.
 
 ```bash
-markdowncv build --cheatsheet                      # Generate cheatsheet.pdf
-markdowncv build --cheatsheet --html-only          # Preview: cheatsheet.html only
-markdowncv build --cheatsheet --input my-sheet.md  # Use a different source file
+markdown-press build --cheatsheet                      # Generate cheatsheet.pdf
+markdown-press build --cheatsheet --html-only          # Preview: cheatsheet.html only
+markdown-press build --cheatsheet --input my-sheet.md  # Use a different source file
 ```
 
 ### The cheat sheet file
@@ -222,12 +306,12 @@ Turn the deal sources into four loud, print-ready A4 landscape clearance posters
 | Pods | `sign-pods.md` | Forest green/teal | `ALL PODS £2.50` · `Clearance · kits & refills · all 20mg` |
 
 ```bash
-markdowncv build --juices-5                   # Generate sign-juices-5mg.pdf
-markdowncv build --juices-10                  # Generate sign-juices-10mg.pdf
-markdowncv build --juices-20                  # Generate sign-juices-20mg.pdf
-markdowncv build --pods                       # Generate sign-pods.pdf
-markdowncv build --juices-20 --html-only      # Fast preview: HTML only, no PDF
-markdowncv build --pods --input my-pods.md    # Use a different source file
+markdown-press build --juices-5                   # Generate sign-juices-5mg.pdf
+markdown-press build --juices-10                  # Generate sign-juices-10mg.pdf
+markdown-press build --juices-20                  # Generate sign-juices-20mg.pdf
+markdown-press build --pods                       # Generate sign-pods.pdf
+markdown-press build --juices-20 --html-only      # Fast preview: HTML only, no PDF
+markdown-press build --pods --input my-pods.md    # Use a different source file
 ```
 
 `--sign` is kept as a backwards-compatible alias for `--juices-10`.
@@ -260,10 +344,10 @@ Every poster prints on one A4 landscape page (297 × 210 mm) with every line of 
 Print six 30 mm-high shelf-edge data strips on one A4 landscape sheet. Each strip is **285 × 30 mm**, centred on the paper with a 6 mm margin left and right. That leaves 7.5 mm clearance at each end of a 300 mm holder, so the insert slides in comfortably instead of buckling against the end lips, and it keeps the cut guides inside a normal printer's printable width. Six is the safe maximum per sheet once a real printer's top and bottom margins are allowed for.
 
 ```bash
-markdowncv build --strips                     # Generate data-strips.pdf
-markdowncv build --strips --html-only         # Preview: data-strips.html only
-markdowncv build --strips --seed 20261128     # Reproduce a particular deal mix
-markdowncv build --strips --input my-strips.md
+markdown-press build --strips                     # Generate data-strips.pdf
+markdown-press build --strips --html-only         # Preview: data-strips.html only
+markdown-press build --strips --seed 20261128     # Reproduce a particular deal mix
+markdown-press build --strips --input my-strips.md
 ```
 
 ### The strip file
@@ -331,10 +415,13 @@ Two things to check before a real print run:
 
 ├── strip-assets/         # Brand logos embedded into the strip sheet (committed)
 ├── src/
-│   ├── cli.js            # CLI entry point (commander) — reads input.md first
-│   ├── template.js       # HTML generation from markdown
-│   ├── parser.js         # Markdown section parser (sidebar vs main routing)
-│   ├── renderer.js       # Section renderers with semantic HTML
+│   ├── cli.js            # CLI entry point (commander) — format-specific defaults
+│   ├── browser.js        # Guide browser: Firefox by default, Chrome when supplied
+│   ├── template.js       # CV HTML generation from markdown
+│   ├── parser.js         # CV markdown section parser (sidebar vs main routing)
+│   ├── renderer.js       # CV section renderers with semantic HTML
+│   ├── guide.js          # Multi-page guide HTML, embedded assets and PDF stamping
+│   ├── guide-parser.js   # Reads the guide.md part/section/metadata format
 │   ├── poster.js         # Poster HTML generation with embedded QR code
 │   ├── poster-parser.js  # Reads the poster.md key: value format
 │   ├── card.js           # Double-sided business card HTML + reused contact QR
@@ -346,8 +433,9 @@ Two things to check before a real print run:
 │   ├── strip.js          # A4 landscape shelf-edge strip HTML + seeded deal mix
 │   ├── strip-parser.js   # Reads the data-strips.md brand/logo/deal format
 │   └── styles/
-│       └── input.css     # Tailwind v4 + CV layout (A4-fill, adaptive) + sign/strip themes
+│       └── input.css     # Tailwind v4 + CV, guide and sign/strip layouts
 ├── tests/
+│   ├── fixtures/         # One source fixture per format
 │   └── integration/      # Puppeteer PDF generation tests
 ├── puppeteer.config.js   # Firefox download & cache config
 └── .node-version         # Node 22
@@ -357,13 +445,14 @@ Two things to check before a real print run:
 
 | Concern | Tool |
 |---------|------|
-| PDF gen | Puppeteer + Firefox |
+| PDF gen | Puppeteer + Firefox (guide: Firefox, or Chrome via `--chrome`) |
+| PDF page numbers, metadata | pdf-lib |
 | Markdown | markdown-it |
 | Styling | Tailwind CSS v4 |
 | CLI | commander |
 | Tests | Jest + Puppeteer + pdf-lib |
 
-The layout adapts to content length — the grid fills the full A4 page (297mm), with sidebar and main columns stretching via flex. Skills and job entries distribute evenly to avoid white space.
+The CV layout adapts to content length — the grid fills the full A4 page (297mm), with sidebar and main columns stretching via flex. Skills and job entries distribute evenly to avoid white space. The guide uses explicit page sections instead: cover, About, Contents, one divider per part, and section pages that start on a new page unless `section-break: flow` is set.
 
 ## License
 
