@@ -53,3 +53,7 @@ Key achievements:
 ### Alice Johnson
 VP of Engineering, TechCorp
 alice@techcorp.com
+
+### Bob Williams
+CTO, StartupXYZ
+bob.williams@startupxyz.io | +1 555-9876

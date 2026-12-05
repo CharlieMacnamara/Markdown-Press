@@ -1,5 +1,17 @@
 const QRCode = require('qrcode');
 
+// The one QR recipe for the whole project. The poster's contact QR and the
+// business card's contact QR are the same code because they are generated here
+// from the same URL with the same options — byte-identical output, not a copy.
+const QR_OPTIONS = { width: 600, margin: 4, errorCorrectionLevel: 'M' };
+
+async function generateQrDataUrl(url) {
+  if (!url) {
+    return null;
+  }
+  return QRCode.toDataURL(url, QR_OPTIONS);
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -15,9 +27,7 @@ function field(fieldName, content) {
 }
 
 async function generatePosterHTML(poster, cssContent) {
-  const qrDataUrl = poster.qrUrl
-    ? await QRCode.toDataURL(poster.qrUrl, { width: 600, margin: 4, errorCorrectionLevel: 'M' })
-    : null;
+  const qrDataUrl = await generateQrDataUrl(poster.qrUrl);
 
   const bodyItems = (poster.body || [])
     .filter((item) => item)
@@ -47,8 +57,8 @@ async function generatePosterHTML(poster, cssContent) {
     ${poster.headline ? `<h1 class="poster-headline">${escapeHtml(poster.headline)}</h1>` : ''}
     ${field('hook', poster.hook)}
     ${bodyItems ? `<ul class="poster-body">\n${bodyItems}\n  </ul>` : ''}
-    ${field('offer', poster.offer)}
     ${field('cta', poster.cta)}
+    ${field('offer', poster.offer)}
     <div class="poster-bottom">
       ${field('footer', poster.footer)}
 ${qrBlock}
@@ -58,4 +68,4 @@ ${qrBlock}
 </html>`;
 }
 
-module.exports = { generatePosterHTML };
+module.exports = { generatePosterHTML, generateQrDataUrl };

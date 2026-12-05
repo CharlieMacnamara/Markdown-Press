@@ -24,6 +24,31 @@ dist/
 *-resume.html
 poster.pdf
 poster.html
+business-card.pdf
+business-card.html
+business-card-trim.pdf
+business-card-trim.html
+business-card-uv.pdf
+business-card-uv.html
+worksheet.pdf
+worksheet.html
+cheatsheet.pdf
+cheatsheet.html
+data-strips.pdf
+data-strips.html
+sign-juices-10mg.pdf
+sign-juices-10mg.html
+sign-juices-5mg.pdf
+sign-juices-5mg.html
+sign-juices-20mg.pdf
+sign-juices-20mg.html
+sign-pods.pdf
+sign-pods.html
+
+# Local scratch / unrelated
+.omo/
+bread-label/
+krazy-vapes.png
 
 # Temporary files
 temp-*.html
@@ -31,6 +56,9 @@ test-output.pdf
 
 # Real CV input (gitignored — contains personal info)
 input.md
+
+# Real shop shift sheet (gitignored — contains store security procedure)
+work-itinerary.md
 
 # Puppeteer browser downloads
 chrome/

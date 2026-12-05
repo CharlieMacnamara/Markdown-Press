@@ -1,12 +1,27 @@
 const sectionRenderers = {
   Skills(html) {
-    return html
-      .replace(/<ul>/g, '<div class="skills-grid">')
-      .replace(/<\/ul>/g, '</div>')
-      .replace(/<li>/g, '<div class="skill-item">')
-      .replace(/<\/li>/g, '</div>')
-      .replace(/<p>/g, '')
-      .replace(/<\/p>/g, '');
+    const formatList = (s) =>
+      s
+        .replace(/<ul>/g, '<div class="skills-grid">')
+        .replace(/<\/ul>/g, '</div>')
+        .replace(/<li>/g, '<div class="skill-item">')
+        .replace(/<\/li>/g, '</div>')
+        .replace(/<p>/g, '')
+        .replace(/<\/p>/g, '');
+
+    if (!/<h3>/.test(html)) return formatList(html);
+
+    const groups = html
+      .split(/<h3>/)
+      .slice(1)
+      .map(chunk => {
+        const end = chunk.indexOf('</h3>');
+        const label = chunk.slice(0, end).trim();
+        const rest = chunk.slice(end + 5);
+        return `<div class="skill-group"><div class="skill-group-title">${label}</div>${formatList(rest)}</div>`;
+      });
+
+    return `<div class="skill-groups">${groups.join('')}</div>`;
   },
 
   Details(html) {
@@ -34,12 +49,27 @@ const sectionRenderers = {
     const entries = html.replace(
       /<h3>([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>((?:\s*<p>[\s\S]*?<\/p>)*)/g,
       (_, title, firstP, restP) => {
-        const isPeriod = periodRe.test(firstP);
-        const headerContent = isPeriod
-          ? `<h3 class="job-title">${title}</h3><div class="job-period">${firstP}</div>`
-          : `<h3 class="job-title">${title}</h3><p class="job-description">${firstP}</p>`;
+        const isPeriod = (s) => periodRe.test(s.trim());
+        let companyHtml = '';
+        let periodHtml = '';
+        let remaining = restP;
 
-        const restHtml = restP
+        if (isPeriod(firstP)) {
+          periodHtml = `<div class="job-period">${firstP}</div>`;
+        } else {
+          const nextP = restP.match(/^\s*<p>([\s\S]*?)<\/p>/);
+          if (nextP && isPeriod(nextP[1])) {
+            companyHtml = `<p class="job-company">${firstP}</p>`;
+            periodHtml = `<div class="job-period">${nextP[1]}</div>`;
+            remaining = restP.slice(nextP[0].length);
+          } else {
+            companyHtml = `<p class="job-description">${firstP}</p>`;
+          }
+        }
+
+        const headerContent = `<h3 class="job-title">${title}</h3>${companyHtml}${periodHtml}`;
+
+        const restHtml = remaining
           .replace(/<p>Notable clients:<\/p>/g, '<h4 class="job-section-title">Notable clients:</h4>')
           .replace(/<p>(Key achievements:|Achievements:)<\/p>/g, '<h4 class="job-section-title">$1</h4>')
           .replace(/<p>/g, '<p class="job-description">')
@@ -50,20 +80,57 @@ const sectionRenderers = {
       }
     );
 
-    return `<div class="job-entries">${entries}</div>`;
+    const withLists = entries
+      .replace(/<ul>/g, '<ul class="achievements-list">')
+      .replace(/<li>/g, '<li class="achievement-item">');
+
+    return `<div class="job-entries">${withLists}</div>`;
   },
 
   References(html) {
-    return (
-      '<div class="reference-section">' +
-      html
-        .replace(/<h3>/g, '<div class="reference-card">\n<h3 class="reference-name">')
-        .replace(/<\/h3>\s*<p>/g, '</h3>\n<div class="reference-content">\n<div class="reference-position">')
-        .replace(/<br>\s*<a/g, '</div>\n<a')
-        .replace(/<a /g, '<a class="reference-contact" ')
-        .replace(/<\/p>/g, '</div></div>') +
-      '</div>'
-    );
+    const referenceBlocks = html.split(/(?=<h3>)/).filter(block => block.trim());
+    
+    const referenceCards = referenceBlocks.map(block => {
+      const nameMatch = block.match(/<h3>(.*?)<\/h3>/);
+      const name = nameMatch ? nameMatch[1] : '';
+      
+      const contentAfterH3 = block.replace(/<h3>.*?<\/h3>/, '').trim();
+      
+      const contentParts = contentAfterH3
+        .split(/<\/p>\s*<p>|<br\s*\/?>|\n/)
+        .map(part => part.replace(/<\/?p>/g, '').trim())
+        .filter(part => part);
+      
+      let cardHtml = `<div class="reference-card">`;
+      cardHtml += `<h3 class="reference-name">${name}</h3>`;
+      cardHtml += `<div class="reference-content">`;
+      
+      contentParts.forEach(part => {
+        if (part.includes('mailto:') || part.includes('tel:')) {
+          const links = part.match(/<a[^>]*>.*?<\/a>/g) || [];
+          const separators = part.split(/<a[^>]*>.*?<\/a>/);
+          
+          links.forEach((link, index) => {
+            const styledLink = link.replace(/<a /g, '<a class="reference-contact" ');
+            cardHtml += styledLink;
+            if (index < links.length - 1 && separators[index + 1]) {
+              cardHtml += separators[index + 1];
+            }
+          });
+        } else if (part.includes('@')) {
+          cardHtml += `<div class="reference-contact">${part}</div>`;
+        } else if (part.includes('tel:') || part.match(/^\+?\d[\d\s-]+$/)) {
+          cardHtml += `<div class="reference-contact">${part}</div>`;
+        } else {
+          cardHtml += `<div class="reference-position">${part}</div>`;
+        }
+      });
+      
+      cardHtml += `</div></div>`;
+      return cardHtml;
+    }).join('');
+    
+    return `<div class="reference-section">${referenceCards}</div>`;
   },
 };
 

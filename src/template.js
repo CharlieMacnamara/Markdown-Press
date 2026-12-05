@@ -29,7 +29,7 @@ function generateHTML(markdownContent, cssContent, options = {}) {
     <div class="cv-container ${themeClass}">
       <div class="cv-grid">
         <header class="cv-header">
-          <h1 class="text-center">${cv.headerText}</h1>
+          <h1 class="text-center${cv.headerText.length > 38 ? ' title-long' : ''}">${cv.headerText}</h1>
         </header>
         <aside class="cv-sidebar">
           ${renderSidebar(cv.sidebar)}
