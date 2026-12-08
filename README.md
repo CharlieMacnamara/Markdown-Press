@@ -16,7 +16,7 @@ cp input.example.md input.md   # Create your personal CV
 ./src/cli.js build --default
 ```
 
-Requires Node 22. The browser is downloaded once into `~/.cache/puppeteer`.
+Requires Node 24.9+. The browser is downloaded once into `~/.cache/puppeteer`.
 
 The binary is `markdown-press`. The old `markdowncv` name still works as a compatibility alias, and `run-markdowncv.sh` delegates to `run-markdown-press.sh`.
 
