@@ -2,9 +2,9 @@
 //
 // The source is deliberately plain Markdown:
 //
-//   # Secure Clean — Owner & Customer Guide
+//   # Example Co — Owner & Customer Guide
 //
-//   subtitle: Requesting a clean, using the portal and running the job book
+//   subtitle: Requesting a service, using the portal and running the job book
 //   description: A practical guide to every screen and common operation.
 //
 //   ## About this guide
@@ -200,12 +200,9 @@ function parseGuide(source) {
 
   contentParts.forEach((part, partIndex) => {
     part.number = String(partIndex + 1);
-    if (!part.description) {
-      // The first paragraph of the divider intro is a useful fallback, without
-      // stealing the whole intro from the page.
-      const firstLine = part.intro.split('\n').find((line) => line.trim());
-      part.description = firstLine ? firstLine.replace(/^\s*[-*]\s*/, '').trim() : '';
-    }
+    // The opener renders `intro` itself, so inventing a description from its
+    // first line would print that paragraph twice, and an opening figure as
+    // literal Markdown. Only `part-description:` supplies the description.
     part.sections.forEach((section, sectionIndex) => {
       section.number = `${part.number}.${sectionIndex + 1}`;
     });

@@ -1,6 +1,6 @@
 {
   "name": "markdown-press",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Build print-ready PDFs from Markdown: CVs, guides, posters, cards and sheets",
   "bin": {
     "markdown-press": "./src/cli.js",
@@ -12,7 +12,7 @@
     "watch:css": "tailwindcss -i ./src/styles/input.css -o ./dist/output.css --watch",
     "build:css": "tailwindcss -i ./src/styles/input.css -o ./dist/output.css",
     "build:guide": "node src/cli.js build --guide",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest --testPathPatterns=tests/integration/ --forceExit",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest --testPathPatterns=tests/integration/ --runInBand --forceExit",
     "postinstall": "chmod +x src/cli.js"
   },
   "dependencies": {

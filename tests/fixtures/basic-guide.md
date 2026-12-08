@@ -1,13 +1,13 @@
-# Secure Clean — Test Guide
+# Example Co — Test Guide
 
 subtitle: A small guide for the integration test
 description: Covers the cover, about page, contents, part divider, figures and callouts.
 version: 1.0
 date: 5 December 2026
-wordmark: Secure Clean
+wordmark: Example Co
 brand: #1d4e89
 accent: #b8960c
-footer: Secure Clean · Test Guide
+footer: Example Co · Test Guide
 
 ## About this guide
 type: about

@@ -15,6 +15,15 @@ const MIME_TYPES = {
   '.woff': 'font/woff',
 };
 
+const VOID_ELEMENTS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr',
+]);
+
+// Height must be at least this many times the width to count as a phone
+// capture. A tall desktop page screenshot is portrait but far less extreme.
+const PHONE_MIN_PORTRAIT_RATIO = 1.55;
+
 function escapeHtml(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -50,7 +59,85 @@ function resolvePath(value, baseDir) {
 }
 
 function readAsset(value, baseDir) {
-  if (isRemote(value)) return value;
+  return loadAsset(value, baseDir).dataUri;
+}
+
+// Read an image's intrinsic pixel size so the guide can tell a portrait phone
+// screenshot from a landscape desktop one. Returns null for a format we cannot
+// measure (SVG, remote, malformed); the caller then treats it as landscape.
+function imageSize(bytes, extension) {
+  try {
+    if (extension === '.png') {
+      if (bytes.length < 24) return null;
+      return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+    }
+
+    if (extension === '.gif') {
+      if (bytes.length < 10) return null;
+      return { width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) };
+    }
+
+    if (extension === '.jpg' || extension === '.jpeg') {
+      let offset = 2;
+      while (offset + 9 < bytes.length) {
+        if (bytes[offset] !== 0xff) {
+          offset += 1;
+          continue;
+        }
+        const marker = bytes[offset + 1];
+        // Standalone markers carry no length field.
+        if (marker === 0x01 || marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7)) {
+          offset += 2;
+          continue;
+        }
+        const length = bytes.readUInt16BE(offset + 2);
+        const isStartOfFrame =
+          marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+        if (isStartOfFrame) {
+          return {
+            width: bytes.readUInt16BE(offset + 7),
+            height: bytes.readUInt16BE(offset + 5),
+          };
+        }
+        if (length < 2) return null;
+        offset += 2 + length;
+      }
+      return null;
+    }
+
+    if (extension === '.webp') {
+      if (bytes.length < 30) return null;
+      const chunk = bytes.toString('ascii', 12, 16);
+      if (chunk === 'VP8 ') {
+        return {
+          width: bytes.readUInt16LE(26) & 0x3fff,
+          height: bytes.readUInt16LE(28) & 0x3fff,
+        };
+      }
+      if (chunk === 'VP8L') {
+        const bits = bytes.readUInt32LE(21);
+        return {
+          width: (bits & 0x3fff) + 1,
+          height: ((bits >> 14) & 0x3fff) + 1,
+        };
+      }
+      if (chunk === 'VP8X') {
+        return {
+          width: bytes.readUIntLE(24, 3) + 1,
+          height: bytes.readUIntLE(27, 3) + 1,
+        };
+      }
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function loadAsset(value, baseDir) {
+  if (isRemote(value)) return { dataUri: value, width: null, height: null };
 
   const fullPath = resolvePath(value, baseDir);
   const extension = path.extname(fullPath).toLowerCase();
@@ -72,7 +159,12 @@ function readAsset(value, baseDir) {
     );
   }
 
-  return `data:${mime};base64,${bytes.toString('base64')}`;
+  const size = imageSize(bytes, extension);
+  return {
+    dataUri: `data:${mime};base64,${bytes.toString('base64')}`,
+    width: size ? size.width : null,
+    height: size ? size.height : null,
+  };
 }
 
 function safeColour(value, fallback) {
@@ -95,7 +187,7 @@ function createMarkdown() {
     const token = tokens[idx];
     const source = token.attrGet('src') || '';
     const alt = token.content || '';
-    const dataUri = readAsset(source, env.baseDir);
+    const asset = loadAsset(source, env.baseDir);
     env.figureCount = (env.figureCount || 0) + 1;
     const label = env.sectionNumber
       ? `Figure ${env.sectionNumber}.${env.figureCount}`
@@ -103,10 +195,19 @@ function createMarkdown() {
     const caption = alt
       ? `<figcaption><span class="guide-figure-label">${escapeHtml(label)}</span> ${escapeHtml(alt)}</figcaption>`
       : '';
+    // A phone capture is portrait and narrow (roughly 1:2). A full-page desktop
+    // screenshot can also be taller than wide, so height alone is not enough:
+    // that class caps width at 47mm, which would make a desktop capture
+    // unreadable.
+    const portrait =
+      Number.isFinite(asset.width) &&
+      Number.isFinite(asset.height) &&
+      asset.height > asset.width * PHONE_MIN_PORTRAIT_RATIO;
+    const figureClass = portrait ? 'guide-figure guide-figure--phone' : 'guide-figure';
 
     return (
-      `<figure class="guide-figure">` +
-      `<img src="${escapeAttr(dataUri)}" alt="${escapeAttr(alt)}" loading="eager">` +
+      `<figure class="${figureClass}">` +
+      `<img src="${escapeAttr(asset.dataUri)}" alt="${escapeAttr(alt)}" loading="eager">` +
       `${caption}</figure>`
     );
   };
@@ -161,6 +262,54 @@ function renderMarkdown(source, { baseDir, sectionNumber = '', figureCounter = n
   html = renderCallouts(html);
   html = html.replace(/<!--\s*pagebreak\s*-->/gi, '<div class="guide-pagebreak" aria-hidden="true"></div>');
   return html;
+}
+
+// Split the first top-level HTML block off rendered Markdown so the section
+// header can be tied to it with `break-inside: avoid`. markdown-it emits
+// well-formed HTML, so counting opening and closing tags finds the boundary.
+function splitFirstBlock(html) {
+  const source = String(html || '');
+  const start = source.search(/<(?![!/])/);
+  if (start === -1) return [source, ''];
+
+  let depth = 0;
+  let index = start;
+
+  while (index < source.length) {
+    const open = source.indexOf('<', index);
+    if (open === -1) break;
+
+    if (source.startsWith('<!--', open)) {
+      const commentEnd = source.indexOf('-->', open);
+      if (commentEnd === -1) break;
+      index = commentEnd + 3;
+      continue;
+    }
+
+    const close = source.indexOf('>', open);
+    if (close === -1) break;
+    const tag = source.slice(open, close + 1);
+    const nameMatch = tag.match(/^<\/?\s*([a-zA-Z][\w:-]*)/);
+    if (!nameMatch) {
+      index = close + 1;
+      continue;
+    }
+
+    const name = nameMatch[1].toLowerCase();
+    const closing = /^<\//.test(tag);
+    const selfClosing = /\/>$/.test(tag) || VOID_ELEMENTS.has(name);
+
+    if (!selfClosing) depth += closing ? -1 : 1;
+    if (depth <= 0) {
+      // Keep anything before the first tag (a leading comment or whitespace)
+      // with the lead block rather than dropping it.
+      return [source.slice(0, close + 1), source.slice(close + 1)];
+    }
+
+    index = close + 1;
+  }
+
+  return [source.slice(start), ''];
 }
 
 function renderLegend() {
@@ -259,12 +408,12 @@ function renderContents(guide) {
   </section>`;
 }
 
-function renderPartDivider(part) {
-  return `<section class="guide-part" id="part-${escapeAttr(part.number)}">
-    <p class="guide-part-kicker">Part ${escapeHtml(part.number)}</p>
-    <h2 class="guide-part-title">${escapeHtml(partDisplayTitle(part))}</h2>
-    ${part.description ? `<p class="guide-part-description">${escapeHtml(part.description)}</p>` : ''}
-    <ol class="guide-part-sections">
+function renderPartDivider(part, baseDir) {
+  const intro = part.intro
+    ? `<div class="guide-part-intro">${renderMarkdown(part.intro, { baseDir })}</div>`
+    : '';
+  const sections = part.sections.length
+    ? `<ol class="guide-part-sections">
       ${part.sections
         .map(
           (section) =>
@@ -272,19 +421,33 @@ function renderPartDivider(part) {
             `<span>${escapeHtml(section.title)}</span></li>`
         )
         .join('')}
-    </ol>
+    </ol>`
+    : '';
+
+  return `<section class="guide-part" id="part-${escapeAttr(part.number)}">
+    <p class="guide-part-kicker">Part ${escapeHtml(part.number)}</p>
+    <h2 class="guide-part-title">${escapeHtml(partDisplayTitle(part))}</h2>
+    ${part.description ? `<p class="guide-part-description">${escapeHtml(part.description)}</p>` : ''}
+    ${intro}
+    ${sections}
   </section>`;
 }
 
 function renderSection(part, section, baseDir) {
   const id = `section-${String(section.number).replace(/\./g, '-')}`;
+  const body = renderMarkdown(section.content, { baseDir, sectionNumber: section.number });
+  const [leadBlock, remainder] = splitFirstBlock(body);
+
   return `<section class="guide-content" id="${escapeAttr(id)}">
-    <header class="guide-section-header">
-      <p class="guide-section-kicker">Part ${escapeHtml(part.number)} · Section ${escapeHtml(section.number)}</p>
-      <h2 class="guide-section-title">${escapeHtml(section.title)}</h2>
-    </header>
     <div class="guide-section-body">
-      ${renderMarkdown(section.content, { baseDir, sectionNumber: section.number })}
+      <div class="guide-section-lead">
+        <header class="guide-section-header">
+          <p class="guide-section-kicker">Part ${escapeHtml(part.number)} · Section ${escapeHtml(section.number)}</p>
+          <h2 class="guide-section-title">${escapeHtml(section.title)}</h2>
+        </header>
+        ${leadBlock}
+      </div>
+      ${remainder}
     </div>
   </section>`;
 }
@@ -321,7 +484,7 @@ function generateGuideHTML(guide, cssContent, options = {}) {
   const content = guide.parts
     .map(
       (part) =>
-        renderPartDivider(part) +
+        renderPartDivider(part, baseDir) +
         part.sections.map((section) => renderSection(part, section, baseDir)).join('\n')
     )
     .join('\n');

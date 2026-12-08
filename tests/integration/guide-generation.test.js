@@ -27,7 +27,7 @@ describe('Guide generation', () => {
   test('parses the cover, about page, parts and sections', async () => {
     const { guide, html } = await buildFixtureHtml();
 
-    expect(guide.title).toBe('Secure Clean — Test Guide');
+    expect(guide.title).toBe('Example Co — Test Guide');
     expect(guide.subtitle).toBe('A small guide for the integration test');
     expect(guide.about).not.toBeNull();
     expect(guide.parts).toHaveLength(2);

@@ -1046,18 +1046,19 @@ body.strips-page { margin: 0; background: #ffffff; min-height: 0; }
 }
 
 /* ── User guide ───────────────────────────────────────────────────────────
-   A multi-page A4 document with a cover, description page, contents and a
-   divider before each part. Sections start on a new page by default; the
-   `section-break: flow` metadata switches to continuous flow. */
+   A multi-page A4 document with a cover, description page, contents and a part
+   opener before each part. Sections start on a new page by default; the
+   `section-break: flow` metadata switches to continuous flow, where an opener
+   shares its page with the first section. */
 
 @page {
   size: A4;
   margin: 0;
 }
 
-/* Full-bleed pages (cover, About, Contents, part dividers) keep a zero margin.
-   Flowing section pages reserve a footer band so stamped page numbers never
-   sit on top of body copy. */
+/* Full-bleed pages (cover, About, Contents and a non-flow part opener) keep a
+   zero margin. Flowing section pages reserve a footer band so stamped page
+   numbers never sit on top of body copy. */
 @page guide-full {
   size: A4;
   margin: 0;
@@ -1085,8 +1086,10 @@ body.guide-page {
   background: #e9e4dc;
   color: var(--guide-ink);
   font-family: var(--guide-font-body);
-  font-size: 10.5pt;
-  line-height: 1.55;
+  font-size: 10pt;
+  line-height: 1.45;
+  orphans: 3;
+  widows: 3;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   print-color-adjust: exact;
@@ -1110,12 +1113,12 @@ body.guide-page {
 }
 
 .guide-page p {
-  margin: 0 0 3.2mm;
+  margin: 0 0 2.6mm;
 }
 
 .guide-page ul,
 .guide-page ol {
-  margin: 0 0 4mm;
+  margin: 0 0 3mm;
   padding-left: 5.5mm;
 }
 
@@ -1164,14 +1167,23 @@ body.guide-page {
   width: 100%;
   margin: 0 0 5mm;
   border-collapse: collapse;
-  font-size: 8.8pt;
+  font-size: 8.4pt;
   line-height: 1.4;
+  break-inside: auto;
+}
+
+.guide-page table thead {
+  display: table-header-group;
+}
+
+.guide-page table tr {
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .guide-page th,
 .guide-page td {
-  padding: 2.2mm 2.6mm;
+  padding: 1.7mm 2.2mm;
   text-align: left;
   vertical-align: top;
   border: 0.25mm solid #ddd6ca;
@@ -1188,7 +1200,8 @@ body.guide-page {
 }
 
 /* Full-page sections stop 1mm short of 297mm so a following page break never
-   produces a blank page. */
+   produces a blank page. A flow-mode part opener overrides this to share its
+   page with the first section. */
 .guide-cover,
 .guide-about,
 .guide-contents,
@@ -1197,6 +1210,11 @@ body.guide-page {
   margin: 0 auto;
   break-after: page;
   page-break-after: always;
+}
+
+.guide-part {
+  break-before: page;
+  page-break-before: always;
 }
 
 .guide-cover {
@@ -1308,6 +1326,14 @@ body.guide-page {
   min-height: 296mm;
   padding: 22mm;
   background: var(--guide-canvas);
+}
+
+/* About and Contents keep their own full-bleed pages and face each other as a
+   spread; the cover stays alone. Contents must not force a break of its own, so
+   a shorter table of contents still sits on the page the About page hands it. */
+.guide-contents {
+  break-before: auto;
+  page-break-before: auto;
 }
 
 .guide-kicker,
@@ -1503,6 +1529,14 @@ body.guide-page {
   color: #5e5852;
 }
 
+/* Body copy that sits between a part description and its section list; an
+   appendix figure is the common case. */
+.guide-part-intro {
+  max-width: 132mm;
+  margin: 0 0 6mm;
+  font-size: 10pt;
+}
+
 .guide-part-sections {
   margin: 0;
   padding: 6mm 0 0;
@@ -1541,21 +1575,24 @@ body.guide-page {
    real markers for authored steps and bullets. */
 .guide-page .guide-section-body ol,
 .guide-page .guide-about-body ol,
-.guide-page .guide-callout-body ol {
+.guide-page .guide-callout-body ol,
+.guide-page .guide-part-intro ol {
   list-style: decimal;
   padding-left: 6mm;
 }
 
 .guide-page .guide-section-body ul,
 .guide-page .guide-about-body ul,
-.guide-page .guide-callout-body ul {
+.guide-page .guide-callout-body ul,
+.guide-page .guide-part-intro ul {
   list-style: disc;
   padding-left: 6mm;
 }
 
 .guide-page .guide-section-body li,
 .guide-page .guide-about-body li,
-.guide-page .guide-callout-body li {
+.guide-page .guide-callout-body li,
+.guide-page .guide-part-intro li {
   display: list-item;
   padding-left: 0.5mm;
 }
@@ -1566,10 +1603,25 @@ body.guide-page {
 }
 
 /* Flow mode is for guides where a new page per short section would waste
-   paper; the cover, About, Contents and part dividers still break. */
+   paper; the cover, About and Contents still break. */
 .guide-page.guide-sections--flow .guide-content {
   min-height: 0;
-  padding: 10mm 22mm 12mm;
+  padding: 12mm 20mm 10mm;
+}
+
+/* In flow mode the part opener is a ~85mm block, not a page: it starts a new
+   page and hands that page to its first section. Default guides keep the
+   full-page divider, so a short opener still paints the whole canvas. `display:
+   block` (not the default flex centring) lets a long intro fragment across
+   pages instead of clipping or forcing a blank one. */
+.guide-page.guide-sections--flow .guide-part {
+  display: block;
+  page: guide-flow;
+  min-height: 0;
+  padding: 16mm 22mm 6mm;
+  overflow: visible;
+  break-after: auto;
+  page-break-after: auto;
 }
 
 .guide-page.guide-sections--flow .guide-content + .guide-content {
@@ -1578,11 +1630,18 @@ body.guide-page {
 }
 
 .guide-section-header {
-  margin: 0 0 7mm;
-  padding: 0 0 4mm;
+  margin: 0 0 4mm;
+  padding: 0 0 3mm;
   border-bottom: 0.4mm solid #e2dcd2;
   break-after: avoid;
   page-break-after: avoid;
+}
+
+/* A section header and the first block after it stay together, so a heading is
+   never printed alone at the foot of a page. */
+.guide-section-lead {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .guide-section-kicker {
@@ -1596,8 +1655,8 @@ body.guide-page {
 
 .guide-section-title {
   margin: 0;
-  font-size: 27pt;
-  line-height: 1.06;
+  font-size: 20pt;
+  line-height: 1.1;
   letter-spacing: -0.03em;
   color: var(--guide-ink);
 }
@@ -1607,7 +1666,7 @@ body.guide-page {
 }
 
 .guide-section-body h3 {
-  margin: 8mm 0 3mm;
+  margin: 5mm 0 2mm;
   font-size: 15pt;
   color: var(--guide-brand);
   break-after: avoid;
@@ -1616,7 +1675,7 @@ body.guide-page {
 
 .guide-section-body h4 {
   position: relative;
-  margin: 8mm 0 3mm;
+  margin: 4mm 0 2mm;
   padding-left: 4.5mm;
   font-size: 12.5pt;
   color: var(--guide-brand-ink, var(--guide-ink));
@@ -1644,15 +1703,17 @@ body.guide-page {
 }
 
 .guide-figure {
-  margin: 5mm 0 6mm;
+  margin: 3.5mm 0 4mm;
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
 .guide-figure img {
   display: block;
-  width: 100%;
-  max-height: 120mm;
+  width: auto;
+  max-width: 100%;
+  max-height: 80mm;
+  margin-inline: auto;
   object-fit: contain;
   object-position: top center;
   background: #f6f2eb;
@@ -1660,11 +1721,35 @@ body.guide-page {
   border-radius: 2mm;
 }
 
+/* A phone screenshot is taller than it is wide; `guide.js` adds this class from
+   the image's intrinsic dimensions so it stays portrait-sized and readable. */
+.guide-figure--phone img {
+  max-height: 96mm;
+  max-width: 47mm;
+}
+
+/* Optional three-up row for related captures. No markup emits it yet; a guide
+   can opt in by wrapping three figures in `<div class="guide-figure-row">`. */
+.guide-figure-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3mm 4mm;
+  margin: 3.5mm 0 4mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.guide-figure-row .guide-figure {
+  margin: 0;
+}
+
 .guide-figure figcaption {
   margin-top: 2mm;
   font-size: 8.5pt;
   line-height: 1.4;
   color: #756e66;
+  break-before: avoid;
+  page-break-before: avoid;
 }
 
 .guide-figure-label {
@@ -1673,8 +1758,8 @@ body.guide-page {
 }
 
 .guide-callout {
-  margin: 5mm 0;
-  padding: 4mm 5mm;
+  margin: 3.5mm 0;
+  padding: 3mm 4mm;
   background: #f4f1ea;
   border-left: 1.2mm solid #c9c0b4;
   border-radius: 0 2mm 2mm 0;

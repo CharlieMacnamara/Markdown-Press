@@ -24,7 +24,7 @@ The binary is `markdown-press`. The old `markdowncv` name still works as a compa
 
 | Format | Command | Output |
 |--------|---------|--------|
-| User guide | `markdown-press build --guide` | Multi-page A4 PDF with cover, contents, part dividers and figures |
+| User guide | `markdown-press build --guide` | Multi-page A4 PDF with cover, contents, part openers and figures |
 | CV | `markdown-press build --default` | One-page A4 CV |
 | Poster | `markdown-press build --poster` | One-page A4 shop-window poster |
 | Business card | `markdown-press build --card` | Double-sided 85 × 55 mm card |
@@ -35,23 +35,23 @@ The binary is `markdown-press`. The old `markdowncv` name still works as a compa
 
 ## User guide export
 
-Turn a Markdown file into a multi-page A4 guide with a cover, description page, contents, a divider before each part, and section pages with figures and callouts.
+Turn a Markdown file into a multi-page A4 guide with a cover, description page, contents, a part opener before each part, and section pages with figures and callouts.
 
 ```bash
-markdown-press build --guide --input guide.md --output secure-clean-user-guide.pdf
+markdown-press build --guide --input guide.md --output example-user-guide.pdf
 markdown-press build --guide --input guide.md --output guide.pdf --html-only
 ```
 
 ### The guide file
 
 ```markdown
-# Secure Clean — Owner & Customer Guide
+# Example Co — Owner & Customer Guide
 
-subtitle: Requesting a clean, using the portal and running the job book
+subtitle: Requesting a service, using the portal and running the job book
 description: A practical guide to every screen and common operation.
 version: 1.0
 date: 5 December 2026
-wordmark: Secure Clean
+wordmark: Example Co
 brand: #1d4e89
 accent: #b8960c
 font-display: assets/fonts/zodiak-latin.woff2
@@ -70,7 +70,7 @@ part-description: What a customer sees before they book.
 1. Choose a service.
 2. Choose a visit plan.
 
-![The booking drawer, step 1](screenshots/booking-step-1.jpg)
+![The booking drawer, step 1](screenshots/example-step-1.jpg)
 
 > **Tip:** A request is not a confirmed booking.
 ```
@@ -84,9 +84,9 @@ part-description: What a customer sees before they book.
 | `wordmark:` / `logo:` | Text wordmark, or an image path to a logo |
 | `brand:` / `accent:` / `canvas:` / `ink:` | Theme colours |
 | `font-display:` / `font-body:` | Optional `.woff2` files embedded in the PDF |
-| `## Part` | A full-page part divider |
-| `type: about` | Render the part as the description page instead of a divider |
-| `part-description:` | One-line purpose on the part divider |
+| `## Part` | A part opener that starts a new page; in flow mode its first section follows it |
+| `type: about` | Render the part as the description page instead of an opener |
+| `part-description:` | One-line purpose on the part opener |
 | `### Section` | A section; starts a new page by default |
 | `#### Operation` | A sub-heading inside a section |
 | `![Caption](path)` | A figure; the alt text becomes the numbered caption |
@@ -438,7 +438,7 @@ Two things to check before a real print run:
 │   ├── fixtures/         # One source fixture per format
 │   └── integration/      # Puppeteer PDF generation tests
 ├── puppeteer.config.js   # Firefox download & cache config
-└── .node-version         # Node 22
+└── .node-version         # Node 24.9+
 ```
 
 ## Technical Details
@@ -452,7 +452,7 @@ Two things to check before a real print run:
 | CLI | commander |
 | Tests | Jest + Puppeteer + pdf-lib |
 
-The CV layout adapts to content length — the grid fills the full A4 page (297mm), with sidebar and main columns stretching via flex. Skills and job entries distribute evenly to avoid white space. The guide uses explicit page sections instead: cover, About, Contents, one divider per part, and section pages that start on a new page unless `section-break: flow` is set.
+The CV layout adapts to content length — the grid fills the full A4 page (297mm), with sidebar and main columns stretching via flex. Skills and job entries distribute evenly to avoid white space. The guide uses explicit page sections instead: cover, About, Contents, one part opener per part (its first section follows in flow mode), and section pages that start on a new page unless `section-break: flow` is set.
 
 ## License
 
