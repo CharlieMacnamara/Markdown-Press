@@ -314,12 +314,12 @@ function splitFirstBlock(html) {
 
 function renderLegend() {
   return `<aside class="guide-legend" aria-label="Guide conventions">
-    <p class="guide-legend-title">How to read this guide</p>
+    <p class="guide-legend-title">Conventions</p>
     <ul class="guide-legend-list">
-      <li><span class="guide-legend-button">Button</span><span>A control to press</span></li>
-      <li><span class="guide-legend-chip">Requested</span><span>A job or request status</span></li>
-      <li><span class="guide-legend-callout">Tip</span><span>Something to know before you start</span></li>
-      <li><span class="guide-legend-figure">Figure 1.1</span><span>A numbered screenshot</span></li>
+      <li><span class="guide-legend-sample"><strong>Save details</strong></span><span>A button, tab or link</span></li>
+      <li><span class="guide-legend-sample"><span class="guide-legend-callout">Tip</span></span><span>A note to read first</span></li>
+      <li><span class="guide-legend-sample"><span class="guide-legend-warning">Warning</span></span><span>Something that can cost data or money</span></li>
+      <li><span class="guide-legend-sample"><span class="guide-legend-figure">Figure 1.1</span></span><span>A numbered screenshot</span></li>
     </ul>
   </aside>`;
 }
@@ -367,7 +367,7 @@ function renderAbout(guide, baseDir) {
       ].join('\n')
     : `<p>${escapeHtml(guide.description)}</p>`;
 
-  return `<section class="guide-about">
+  return `<section class="guide-about" id="about">
     <p class="guide-kicker">Before you start</p>
     <h2 class="guide-about-title">${escapeHtml(about ? about.title : 'About this guide')}</h2>
     <div class="guide-about-body">${body}</div>
@@ -375,11 +375,15 @@ function renderAbout(guide, baseDir) {
   </section>`;
 }
 
+function sectionId(number) {
+  return `section-${String(number).replace(/\./g, '-')}`;
+}
+
 function renderContents(guide) {
   const aboutItem = guide.about
     ? `<li class="guide-toc-about">
         <span class="guide-toc-number">i</span>
-        <span class="guide-toc-title">${escapeHtml(guide.about.title)}</span>
+        <a class="guide-toc-title" href="#about">${escapeHtml(guide.about.title)}</a>
       </li>`
     : '';
 
@@ -387,13 +391,14 @@ function renderContents(guide) {
     .map(
       (part) => `<li class="guide-toc-part">
         <span class="guide-toc-number">${escapeHtml(part.number)}</span>
-        <span class="guide-toc-title">${escapeHtml(partDisplayTitle(part))}</span>
+        <a class="guide-toc-title" href="#part-${escapeAttr(part.number)}">${escapeHtml(partDisplayTitle(part))}</a>
         <ol class="guide-toc-sections">
           ${part.sections
             .map(
               (section) =>
-                `<li><span class="guide-toc-number">${escapeHtml(section.number)}</span>` +
-                `<span>${escapeHtml(section.title)}</span></li>`
+                `<li><a href="#${escapeAttr(sectionId(section.number))}">` +
+                `<span class="guide-toc-number">${escapeHtml(section.number)}</span>` +
+                `<span>${escapeHtml(section.title)}</span></a></li>`
             )
             .join('')}
         </ol>
@@ -402,8 +407,8 @@ function renderContents(guide) {
     .join('');
 
   return `<section class="guide-contents">
-    <p class="guide-kicker">Contents</p>
-    <h2 class="guide-contents-title">What is in this guide</h2>
+    <p class="guide-kicker">Navigation</p>
+    <h2 class="guide-contents-title">Contents</h2>
     <ol class="guide-toc">${aboutItem}${partItems}</ol>
   </section>`;
 }
@@ -417,8 +422,9 @@ function renderPartDivider(part, baseDir) {
       ${part.sections
         .map(
           (section) =>
-            `<li><span class="guide-part-section-number">${escapeHtml(section.number)}</span>` +
-            `<span>${escapeHtml(section.title)}</span></li>`
+            `<li><a href="#${escapeAttr(sectionId(section.number))}">` +
+            `<span class="guide-part-section-number">${escapeHtml(section.number)}</span>` +
+            `<span>${escapeHtml(section.title)}</span></a></li>`
         )
         .join('')}
     </ol>`
@@ -434,7 +440,7 @@ function renderPartDivider(part, baseDir) {
 }
 
 function renderSection(part, section, baseDir) {
-  const id = `section-${String(section.number).replace(/\./g, '-')}`;
+  const id = sectionId(section.number);
   const body = renderMarkdown(section.content, { baseDir, sectionNumber: section.number });
   const [leadBlock, remainder] = splitFirstBlock(body);
 

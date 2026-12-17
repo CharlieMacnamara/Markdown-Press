@@ -1066,7 +1066,7 @@ body.strips-page { margin: 0; background: #ffffff; min-height: 0; }
 
 @page guide-flow {
   size: A4;
-  margin: 0 0 18mm 0;
+  margin: 6mm 0 18mm 0;
 }
 
 .guide-cover,
@@ -1405,40 +1405,49 @@ body.guide-page {
   margin: 0;
 }
 
-.guide-legend-button,
-.guide-legend-chip,
-.guide-legend-callout,
-.guide-legend-figure {
+.guide-legend-sample {
   flex: 0 0 auto;
-  font-size: 7.5pt;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: 1mm 2.2mm;
-  border-radius: 1.2mm;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
 }
 
-.guide-legend-button {
-  color: #ffffff;
-  background: var(--guide-brand);
+.guide-legend-sample strong {
+  color: var(--guide-brand);
+  font-weight: 700;
 }
 
-.guide-legend-chip {
-  color: #8a5306;
-  background: #fbf4dd;
-  border: 0.25mm solid #e8d49a;
+.guide-legend-sample code {
+  font-size: 7.5pt;
+}
+
+.guide-legend-callout,
+.guide-legend-warning {
+  border-left: 1mm solid;
+  border-radius: 0 1mm 1mm 0;
+  font-size: 7.5pt;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.8mm 2mm;
 }
 
 .guide-legend-callout {
   color: var(--guide-brand);
   background: #e6edf7;
-  border-left: 1mm solid var(--guide-brand);
+  border-left-color: var(--guide-brand);
+}
+
+.guide-legend-warning {
+  color: #8a5306;
+  background: #fdf3e6;
+  border-left-color: #8a5306;
 }
 
 .guide-legend-figure {
-  color: #756e66;
-  background: #f2eee6;
-  border: 0.25mm solid #e2dcd2;
+  color: var(--guide-brand);
+  font-size: 7.5pt;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .guide-toc {
@@ -1475,6 +1484,19 @@ body.guide-page {
   color: var(--guide-ink);
 }
 
+.guide-page a.guide-toc-title {
+  color: var(--guide-ink);
+  text-decoration: underline;
+  text-decoration-color: #c9c0b4;
+  text-decoration-thickness: 0.25mm;
+  text-underline-offset: 0.16em;
+}
+
+.guide-page a.guide-toc-title:hover {
+  color: var(--guide-brand);
+  text-decoration-color: var(--guide-brand);
+}
+
 .guide-toc-sections {
   grid-column: 2;
   margin: 1.5mm 0 0;
@@ -1488,9 +1510,22 @@ body.guide-page {
 }
 
 .guide-toc-sections li {
+  margin: 0;
+}
+
+.guide-page .guide-toc-sections a {
   display: flex;
   gap: 2mm;
-  margin: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.guide-page .guide-toc-sections a:hover {
+  color: var(--guide-brand);
+}
+
+.guide-page .guide-toc-sections a:hover span {
+  text-decoration: underline;
 }
 
 .guide-toc-sections .guide-toc-number {
@@ -1549,10 +1584,23 @@ body.guide-page {
 }
 
 .guide-part-sections li {
-  display: flex;
-  gap: 3mm;
   margin: 0;
   color: #3f3b37;
+}
+
+.guide-page .guide-part-sections a {
+  display: flex;
+  gap: 3mm;
+  color: inherit;
+  text-decoration: none;
+}
+
+.guide-page .guide-part-sections a:hover {
+  color: var(--guide-brand);
+}
+
+.guide-page .guide-part-sections a:hover span {
+  text-decoration: underline;
 }
 
 .guide-part-section-number {
@@ -1606,7 +1654,7 @@ body.guide-page {
    paper; the cover, About and Contents still break. */
 .guide-page.guide-sections--flow .guide-content {
   min-height: 0;
-  padding: 12mm 20mm 10mm;
+  padding: 7mm 20mm 0;
 }
 
 /* In flow mode the part opener is a ~85mm block, not a page: it starts a new
@@ -1618,20 +1666,32 @@ body.guide-page {
   display: block;
   page: guide-flow;
   min-height: 0;
-  padding: 16mm 22mm 6mm;
+  padding: 4mm 22mm 4mm;
   overflow: visible;
   break-after: auto;
   page-break-after: auto;
 }
 
+.guide-page.guide-sections--flow .guide-part-title {
+  margin-bottom: 4mm;
+}
+
+.guide-page.guide-sections--flow .guide-part-description {
+  margin-bottom: 6mm;
+}
+
+.guide-page.guide-sections--flow .guide-part-sections {
+  padding-top: 4mm;
+}
+
 .guide-page.guide-sections--flow .guide-content + .guide-content {
-  padding-top: 12mm;
+  padding-top: 7mm;
   border-top: 0.3mm solid #e2dcd2;
 }
 
 .guide-section-header {
-  margin: 0 0 4mm;
-  padding: 0 0 3mm;
+  margin: 0 0 2.5mm;
+  padding: 0 0 1.5mm;
   border-bottom: 0.4mm solid #e2dcd2;
   break-after: avoid;
   page-break-after: avoid;
@@ -1675,7 +1735,7 @@ body.guide-page {
 
 .guide-section-body h4 {
   position: relative;
-  margin: 4mm 0 2mm;
+  margin: 2.5mm 0 1mm;
   padding-left: 4.5mm;
   font-size: 12.5pt;
   color: var(--guide-brand-ink, var(--guide-ink));
@@ -1703,7 +1763,7 @@ body.guide-page {
 }
 
 .guide-figure {
-  margin: 3.5mm 0 4mm;
+  margin: 2.5mm 0 3mm;
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -1712,7 +1772,7 @@ body.guide-page {
   display: block;
   width: auto;
   max-width: 100%;
-  max-height: 80mm;
+  max-height: 78mm;
   margin-inline: auto;
   object-fit: contain;
   object-position: top center;
@@ -1744,7 +1804,7 @@ body.guide-page {
 }
 
 .guide-figure figcaption {
-  margin-top: 2mm;
+  margin-top: 1.5mm;
   font-size: 8.5pt;
   line-height: 1.4;
   color: #756e66;

@@ -36,7 +36,9 @@ describe('Guide generation', () => {
 
     expect(html).toContain('guide-cover');
     expect(html).toContain('About this guide');
-    expect(html).toContain('What is in this guide');
+    expect(html).toContain('Contents');
+    expect(html).toContain('href="#section-1-1"');
+    expect(html).toContain('href="#part-1"');
     expect(html).toContain('Part 1');
     expect(html).toContain('Accepting a request');
     expect(html).toContain('Figure 1.1');
